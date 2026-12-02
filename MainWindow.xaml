@@ -1,0 +1,209 @@
+<Window x:Class="WeatherApp.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="MJ | Weather" Height="800" Width="440" MinHeight="720" MinWidth="400"
+        WindowStartupLocation="CenterScreen"
+        FontFamily="Segoe UI" Foreground="White">
+
+    <Window.Resources>
+
+        <!-- Round, see-through button -->
+        <Style x:Key="RoundButton" TargetType="Button">
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="#40FFFFFF" CornerRadius="23"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#66FFFFFF"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#80FFFFFF"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.5"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Round search box -->
+        <Style x:Key="RoundTextBox" TargetType="TextBox">
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="CaretBrush" Value="White"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                        <Border Background="#40FFFFFF" CornerRadius="23" Padding="14,0">
+                            <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Small box that holds one detail (feels like, humidity, wind) -->
+        <Style x:Key="DetailLabel" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Opacity" Value="0.8"/>
+            <Setter Property="HorizontalAlignment" Value="Center"/>
+        </Style>
+        <Style x:Key="DetailValue" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="16"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="HorizontalAlignment" Value="Center"/>
+        </Style>
+
+    </Window.Resources>
+
+    <!-- The background (sky) is set from the code, depending on the time of day -->
+    <Grid x:Name="Root" Background="#2C73D2">
+
+        <!-- Stars (only visible in the evening and at night) -->
+        <Canvas x:Name="StarCanvas" IsHitTestVisible="False" Visibility="Collapsed"
+                SizeChanged="StarCanvas_SizeChanged"/>
+
+        <!-- Weather tint on top of the sky (cloud, rain, snow, storm) -->
+        <Border x:Name="Tint" IsHitTestVisible="False"/>
+
+        <!-- Main card -->
+        <Border Margin="20" Padding="22" VerticalAlignment="Center" CornerRadius="24"
+                Background="#26FFFFFF" BorderBrush="#4DFFFFFF" BorderThickness="1">
+            <Border.Effect>
+                <DropShadowEffect BlurRadius="40" ShadowDepth="10" Opacity="0.35"/>
+            </Border.Effect>
+
+            <StackPanel>
+
+                <!-- Search row -->
+                <Grid Height="46">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <Grid Grid.Column="0">
+                        <TextBox x:Name="CityBox" Style="{StaticResource RoundTextBox}"
+                                 FontSize="16" KeyDown="CityBox_KeyDown"/>
+                        <TextBlock Text="Search for a city..." IsHitTestVisible="False"
+                                   Foreground="#B3FFFFFF" FontSize="16"
+                                   Margin="16,0,0,0" VerticalAlignment="Center">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Text, ElementName=CityBox}" Value="">
+                                            <Setter Property="Visibility" Value="Visible"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </Grid>
+
+                    <Button x:Name="SearchButton" Grid.Column="1" Content="🔍" Width="46" Margin="8,0,0,0"
+                            FontSize="18" Style="{StaticResource RoundButton}"
+                            ToolTip="Search" Click="SearchButton_Click"/>
+                    <Button x:Name="LocateButton" Grid.Column="2" Content="📍" Width="46" Margin="8,0,0,0"
+                            FontSize="18" Style="{StaticResource RoundButton}"
+                            ToolTip="Use my location" Click="LocateButton_Click"/>
+                </Grid>
+
+                <TextBlock x:Name="MessageText" Margin="0,12,0,0" MinHeight="22" FontSize="14"
+                           TextAlignment="Center" TextWrapping="Wrap"/>
+
+                <!-- Current weather -->
+                <StackPanel x:Name="CurrentPanel" Visibility="Collapsed">
+                    <TextBlock x:Name="CityText" FontSize="26" FontWeight="SemiBold"
+                               TextAlignment="Center" TextWrapping="Wrap"/>
+                    <TextBlock x:Name="PeriodText" FontSize="14" Opacity="0.9"
+                               TextAlignment="Center" Margin="0,2,0,0"/>
+
+                    <!-- The icon floats up and down -->
+                    <TextBlock x:Name="IconText" FontFamily="Segoe UI Emoji" FontSize="84"
+                               HorizontalAlignment="Center" Margin="0,6,0,0">
+                        <TextBlock.RenderTransform>
+                            <TranslateTransform/>
+                        </TextBlock.RenderTransform>
+                        <TextBlock.Triggers>
+                            <EventTrigger RoutedEvent="FrameworkElement.Loaded">
+                                <BeginStoryboard>
+                                    <Storyboard RepeatBehavior="Forever" AutoReverse="True">
+                                        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)"
+                                                         From="0" To="-10" Duration="0:0:2">
+                                            <DoubleAnimation.EasingFunction>
+                                                <SineEase EasingMode="EaseInOut"/>
+                                            </DoubleAnimation.EasingFunction>
+                                        </DoubleAnimation>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </EventTrigger>
+                        </TextBlock.Triggers>
+                    </TextBlock>
+
+                    <TextBlock x:Name="TempText" FontSize="64" FontWeight="Bold" TextAlignment="Center"/>
+                    <TextBlock x:Name="DescText" FontSize="18" Opacity="0.9"
+                               TextAlignment="Center" Margin="0,0,0,12"/>
+
+                    <Button x:Name="UnitButton" Content="Switch to °F" HorizontalAlignment="Center"
+                            Padding="16,6" FontSize="13" Style="{StaticResource RoundButton}"
+                            Click="UnitButton_Click"/>
+
+                    <UniformGrid Columns="3" Margin="0,20,0,0">
+                        <Border Background="#26FFFFFF" CornerRadius="14" Padding="4,12" Margin="0,0,4,0">
+                            <StackPanel>
+                                <TextBlock Text="Feels like" Style="{StaticResource DetailLabel}"/>
+                                <TextBlock x:Name="FeelsText" Style="{StaticResource DetailValue}"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Background="#26FFFFFF" CornerRadius="14" Padding="4,12" Margin="4,0">
+                            <StackPanel>
+                                <TextBlock Text="Humidity" Style="{StaticResource DetailLabel}"/>
+                                <TextBlock x:Name="HumidityText" Style="{StaticResource DetailValue}"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Background="#26FFFFFF" CornerRadius="14" Padding="4,12" Margin="4,0,0,0">
+                            <StackPanel>
+                                <TextBlock Text="Wind" Style="{StaticResource DetailLabel}"/>
+                                <TextBlock x:Name="WindText" Style="{StaticResource DetailValue}"/>
+                            </StackPanel>
+                        </Border>
+                    </UniformGrid>
+
+                    <!-- 5-day forecast -->
+                    <ItemsControl x:Name="ForecastList" Margin="0,20,0,0">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <UniformGrid Columns="5"/>
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Background="#26FFFFFF" CornerRadius="14" Padding="2,10" Margin="3,0">
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Day}" FontSize="13" HorizontalAlignment="Center"/>
+                                        <TextBlock Text="{Binding Icon}" FontFamily="Segoe UI Emoji" FontSize="24"
+                                                   HorizontalAlignment="Center" Margin="0,4"/>
+                                        <TextBlock Text="{Binding High}" FontSize="13" FontWeight="Bold"
+                                                   HorizontalAlignment="Center"/>
+                                        <TextBlock Text="{Binding Low}" FontSize="13" Opacity="0.7"
+                                                   HorizontalAlignment="Center"/>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+
+            </StackPanel>
+        </Border>
+    </Grid>
+</Window>

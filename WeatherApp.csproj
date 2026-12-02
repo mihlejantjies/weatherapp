@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <!-- The "windows10.0.19041.0" part is needed for the location feature.
+         If your Visual Studio uses a newer .NET, change net8.0 to match (e.g. net10.0). -->
+    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>WeatherApp</RootNamespace>
+  </PropertyGroup>
+
+</Project>
