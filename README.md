@@ -26,11 +26,8 @@ This is the desktop version of the HTML, CSS and JavaScript weather app.
 
 ## Getting Started
 
-1. Open Visual Studio and select **Create a new project**.
-2. Choose **WPF Application** (C#, the one that is not ".NET Framework") and name it `WeatherApp`.
-3. Copy the project files into the project folder, replacing the ones Visual Studio created.
-4. Open `WeatherApp.csproj` and check the `TargetFramework` line. If your Visual Studio uses a different .NET version, change `net8.0` to match, for example `net10.0-windows10.0.19041.0`. Keep the `-windows10.0.19041.0` part, because the location feature needs it.
-5. Press **F5** to build and run.
+1. Open `WeatherApp.csproj` and check the `TargetFramework` line. If your Visual Studio uses a different .NET version, change `net8.0` to match, for example `net10.0-windows10.0.19041.0`. Keep the `-windows10.0.19041.0` part, because the location feature needs it.
+2. Press **F5** to build and run.
 
 ## Usage
 
